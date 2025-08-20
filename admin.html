@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PTRRS - Admin Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body { background: #f8f9fa; }
+    .sidebar {
+      height: 100vh;
+      background: #fff;
+      border-right: 1px solid #ddd;
+      padding-top: 20px;
+    }
+    .sidebar .nav-link {
+      color: #333;
+      padding: 12px;
+      margin: 4px 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .sidebar .nav-link.active, .sidebar .nav-link:hover {
+      background: #0d6efd;
+      color: #fff;
+    }
+    .stat-card {
+      border-radius: 12px;
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .card-green { background: linear-gradient(45deg,#28a745,#218838); }
+    .card-blue { background: linear-gradient(45deg,#007bff,#0056b3); }
+    .card-purple { background: linear-gradient(45deg,#6f42c1,#4e2784); }
+    .card-orange { background: linear-gradient(45deg,#fd7e14,#c45c04); }
+    .table thead { background: #0d6efd; color: #fff; }
+    .content { padding: 20px; }
+    .section { display: none; }
+    .section.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="d-flex">
+    <!-- Sidebar -->
+    <div class="sidebar p-3 shadow-sm">
+      <h4 class="text-center mb-4">🚌 PTRRS</h4>
+      <nav class="nav flex-column">
+        <a class="nav-link active" data-section="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a>
+        <a class="nav-link" data-section="drivers"><i class="bi bi-people"></i> Drivers</a>
+        <a class="nav-link" data-section="payments"><i class="bi bi-credit-card"></i> Payments</a>
+        <a class="nav-link" data-section="qr"><i class="bi bi-qr-code-scan"></i> QR Verifications</a>
+        <a class="nav-link text-danger mt-auto" href="index.html"><i class="bi bi-box-arrow-right"></i> Logout</a>
+      </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-grow-1">
+      <!-- Topbar -->
+      <div class="d-flex justify-content-between align-items-center p-3 bg-white shadow-sm">
+        <h5 class="mb-0">Admin Dashboard</h5>
+        <div>
+          <i class="bi bi-bell fs-5 me-3"></i>
+          <span class="fw-bold">Admin</span>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="section active">
+          <div class="row g-3 mb-4">
+            <div class="col-md-3">
+              <div class="stat-card card-green">Total Drivers <br><span id="totalDrivers">0</span></div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-card card-purple">Pending Approvals <br><span id="pendingDrivers">0</span></div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-card card-blue">Approved Drivers <br><span id="approvedDrivers">0</span></div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-card card-orange">Levy Paid Today <br><span id="levyPaid">0</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drivers Section -->
+        <div id="drivers" class="section">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between">
+              <h6 class="mb-0">Driver Registrations</h6>
+              <input type="text" id="search" class="form-control w-25" placeholder="Search...">
+            </div>
+            <div class="card-body p-0">
+              <table class="table table-striped mb-0" id="table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Plate</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payments Section -->
+        <div id="payments" class="section">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h6 class="mb-0">Payments</h6>
+            </div>
+            <div class="card-body">
+              <p>💳 Payment records and levy details will be shown here.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Section -->
+        <div id="qr" class="section">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white">
+              <h6 class="mb-0">QR Code Verifications</h6>
+            </div>
+            <div class="card-body">
+              <p>📲 Scan or enter QR code here for verification.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Sidebar navigation
+  document.querySelectorAll(".sidebar .nav-link").forEach(link=>{
+    link.addEventListener("click", function(){
+      document.querySelectorAll(".sidebar .nav-link").forEach(l=>l.classList.remove("active"));
+      this.classList.add("active");
+
+      let section = this.getAttribute("data-section");
+      document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+      if(section) document.getElementById(section).classList.add("active");
+    });
+  });
+
+  // Load drivers
+  function loadDrivers(){
+    let data = JSON.parse(localStorage.getItem("drivers") || "[]");
+
+    // if no driver registered, keep table empty (remove dummy fallback!)
+    let tbody = document.querySelector("#table tbody");
+    tbody.innerHTML = "";
+
+    let total = data.length;
+    let pending = data.filter(d=>d.status=="pending").length;
+    let approved = data.filter(d=>d.status=="approved").length;
+    let paid = data.filter(d=>d.levyPaid).length;
+
+    document.getElementById("totalDrivers").innerText = total;
+    document.getElementById("pendingDrivers").innerText = pending;
+    document.getElementById("approvedDrivers").innerText = approved;
+    document.getElementById("levyPaid").innerText = paid;
+
+    data.forEach(d => {
+      let statusBadge = d.status=="pending" 
+        ? `<span class="badge bg-warning text-dark">Pending</span>` 
+        : `<span class="badge bg-success">Approved</span>`;
+      let actions = d.status=="pending"
+        ? `<button class='btn btn-sm btn-success' onclick='approve(${d.id})'>Approve</button>`
+        : `<i class="bi bi-check-circle-fill text-success"></i>`;
+      let row = `<tr>
+        <td>${d.name || "-"}</td>
+        <td>${d.plate || "-"}</td>
+        <td>${statusBadge}</td>
+        <td>${actions}</td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  }
+
+  function approve(id){
+    let data = JSON.parse(localStorage.getItem("drivers"));
+    let driver = data.find(x => x.id==id);
+    driver.status = "approved";
+    localStorage.setItem("drivers", JSON.stringify(data));
+    alert("✅ Driver approved!");
+    loadDrivers();
+  }
+
+  document.getElementById("search").addEventListener("input", function(){
+    let filter = this.value.toLowerCase();
+    let rows = document.querySelectorAll("#table tbody tr");
+    rows.forEach(r=>{
+      let txt = r.innerText.toLowerCase();
+      r.style.display = txt.includes(filter) ? "" : "none";
+    });
+  });
+
+  loadDrivers();
+</script>
+</body>
+</html>
